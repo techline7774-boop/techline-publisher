@@ -22,6 +22,8 @@ jobs:
       - name: Publish due posts
         env:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ vars.IG_USER_ID }}
+          IG_API_HOST: ${{ vars.IG_API_HOST }}
           DRY_RUN: ${{ github.event.inputs.dry_run || '0' }}
           MEDIA_REF: ${{ github.ref_name }}
           YOUTUBE_ENABLED: ${{ vars.YOUTUBE_ENABLED }}

@@ -1,16 +1,14 @@
-"""Verify the Instagram token, show the account it publishes to and remaining
-publishing quota, and refresh the long-lived token (valid 60 days).
-The refreshed token is printed masked; update the secret manually if it changed."""
-import json, os, sys, urllib.parse, urllib.request
+"""Verify the Instagram token and show the account it publishes to and the
+remaining publishing quota. Facebook-login route: IG_USER_ID + Page token."""
+import json, os, urllib.parse, urllib.request
 TOKEN = os.environ["IG_ACCESS_TOKEN"]
 VER = os.environ.get("GRAPH_VERSION", "v23.0")
-def get(url, **p):
+HOST = os.environ.get("IG_API_HOST") or "graph.facebook.com"
+IG = os.environ.get("IG_USER_ID") or "me"
+def get(path, **p):
     p["access_token"] = TOKEN
-    with urllib.request.urlopen(f"{url}?{urllib.parse.urlencode(p)}", timeout=60) as r:
+    with urllib.request.urlopen(f"https://{HOST}/{VER}/{path}?{urllib.parse.urlencode(p)}", timeout=60) as r:
         return json.loads(r.read())
-me = get(f"https://graph.instagram.com/{VER}/me", fields="user_id,username,account_type")
-print("account:", me.get("username"), me.get("account_type"))
-lim = get(f"https://graph.instagram.com/{VER}/me/content_publishing_limit", fields="quota_usage,config")
+print("account:", get(IG, fields="username").get("username"))
+lim = get(f"{IG}/content_publishing_limit", fields="quota_usage,config")
 print("publishing limit:", json.dumps(lim.get("data", lim)))
-r = get("https://graph.instagram.com/refresh_access_token", grant_type="ig_refresh_token")
-print("token refreshed, expires_in days:", int(r.get("expires_in", 0)) // 86400)

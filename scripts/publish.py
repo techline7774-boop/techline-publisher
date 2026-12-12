@@ -1,4 +1,4 @@
-"""Publish due, approved posts from posts.json: Instagram (graph.instagram.com),
+"""Publish due, approved posts from posts.json: Instagram (Graph API; Facebook-login route by default, IG_API_HOST=graph.instagram.com for Instagram login),
 YouTube (youtube.py) and TikTok (tiktok.py). Writes status back to posts.json.
 YouTube/TikTok run only when repo variables YOUTUBE_ENABLED / TIKTOK_ENABLED are "1".
 
@@ -10,7 +10,9 @@ import datetime as dt, json, os, pathlib, sys, time, urllib.parse, urllib.reques
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 POSTS = ROOT / "posts.json"
 VER = os.environ.get("GRAPH_VERSION", "v23.0")
-API = f"https://graph.instagram.com/{VER}"
+HOST = os.environ.get("IG_API_HOST") or "graph.facebook.com"
+API = f"https://{HOST}/{VER}"
+IG_USER = os.environ.get("IG_USER_ID") or "me"
 TOKEN = os.environ.get("IG_ACCESS_TOKEN", "")
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
 REF = os.environ.get("MEDIA_REF", "main")
@@ -51,24 +53,24 @@ def publish_instagram(post: dict) -> str:
     urls = [public_url(m) for m in post["media"]]
     kind, cap = post["kind"], post["caption"]
     if kind == "IMAGE":
-        c = call("POST", "me/media", image_url=urls[0], caption=cap)["id"]
+        c = call("POST", f"{IG_USER}/media", image_url=urls[0], caption=cap)["id"]
     elif kind == "REEL":
-        c = call("POST", "me/media", media_type="REELS", video_url=urls[0],
+        c = call("POST", f"{IG_USER}/media", media_type="REELS", video_url=urls[0],
                  caption=cap, share_to_feed="true")["id"]
     elif kind == "CAROUSEL":
         kids = []
         for u in urls:
             if u.endswith(".mp4"):
-                k = call("POST", "me/media", media_type="VIDEO", video_url=u, is_carousel_item="true")["id"]
+                k = call("POST", f"{IG_USER}/media", media_type="VIDEO", video_url=u, is_carousel_item="true")["id"]
             else:
-                k = call("POST", "me/media", image_url=u, is_carousel_item="true")["id"]
+                k = call("POST", f"{IG_USER}/media", image_url=u, is_carousel_item="true")["id"]
             wait_ready(k)
             kids.append(k)
-        c = call("POST", "me/media", media_type="CAROUSEL", children=",".join(kids), caption=cap)["id"]
+        c = call("POST", f"{IG_USER}/media", media_type="CAROUSEL", children=",".join(kids), caption=cap)["id"]
     else:
         raise ApiError(f"unknown kind {kind}")
     wait_ready(c)
-    media_id = call("POST", "me/media_publish", creation_id=c)["id"]
+    media_id = call("POST", f"{IG_USER}/media_publish", creation_id=c)["id"]
     return call("GET", media_id, fields="permalink").get("permalink", media_id)
 
 ENABLED = {"instagram": os.environ.get("INSTAGRAM_ENABLED", "1") == "1",
