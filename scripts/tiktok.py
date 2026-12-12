@@ -1,0 +1,61 @@
+"""TikTok Content Posting API (Direct Post). Needs secrets TT_CLIENT_KEY,
+TT_CLIENT_SECRET, TT_REFRESH_TOKEN. Unaudited apps can only post SELF_ONLY to
+private accounts, so keep TIKTOK_ENABLED off until the audit passes.
+Photo posts pull from a URL prefix that must be verified in the TikTok app."""
+import json, os, pathlib, time, urllib.parse, urllib.request, urllib.error
+
+API = "https://open.tiktokapis.com/v2"
+
+def _token() -> str:
+    data = urllib.parse.urlencode({
+        "client_key": os.environ["TT_CLIENT_KEY"], "client_secret": os.environ["TT_CLIENT_SECRET"],
+        "grant_type": "refresh_token", "refresh_token": os.environ["TT_REFRESH_TOKEN"]}).encode()
+    req = urllib.request.Request(f"{API}/oauth/token/", data=data,
+                                 headers={"Content-Type": "application/x-www-form-urlencoded"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.loads(r.read())["access_token"]
+
+def _post(tok, path, body):
+    req = urllib.request.Request(f"{API}/{path}", data=json.dumps(body).encode(), method="POST",
+        headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json; charset=UTF-8"})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            res = json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"{e.code} {e.read().decode(errors='replace')[:500]}") from None
+    if res.get("error", {}).get("code") not in (None, "ok"):
+        raise RuntimeError(json.dumps(res["error"]))
+    return res.get("data", {})
+
+def publish(post: dict, root: pathlib.Path, public_url) -> str:
+    tok = _token()
+    info = _post(tok, "post/publish/creator_info/query/", {})
+    levels = info.get("privacy_level_options", [])
+    privacy = "PUBLIC_TO_EVERYONE" if "PUBLIC_TO_EVERYONE" in levels else "SELF_ONLY"
+    if post["kind"] == "VIDEO":
+        video = (root / post["media"][0]).read_bytes()
+        n = len(video)
+        d = _post(tok, "post/publish/video/init/", {
+            "post_info": {"title": post["caption"][:2200], "privacy_level": privacy,
+                          "brand_organic_toggle": True},
+            "source_info": {"source": "FILE_UPLOAD", "video_size": n, "chunk_size": n, "total_chunk_count": 1}})
+        up = urllib.request.Request(d["upload_url"], data=video, method="PUT", headers={
+            "Content-Type": "video/mp4", "Content-Range": f"bytes 0-{n-1}/{n}"})
+        urllib.request.urlopen(up, timeout=1800).read()
+    else:
+        d = _post(tok, "post/publish/content/init/", {
+            "post_info": {"title": post.get("title", "")[:90], "description": post["caption"][:4000],
+                          "privacy_level": privacy, "brand_organic_toggle": True},
+            "source_info": {"source": "PULL_FROM_URL", "photo_cover_index": 0,
+                            "photo_images": [public_url(m) for m in post["media"]]},
+            "post_mode": "DIRECT_POST", "media_type": "PHOTO"})
+    pid = d["publish_id"]
+    for _ in range(60):
+        s = _post(tok, "post/publish/status/fetch/", {"publish_id": pid})
+        if s.get("status") == "PUBLISH_COMPLETE":
+            ids = s.get("publicaly_available_post_id") or s.get("publicly_available_post_id") or []
+            return (f"tiktok post {ids[0]}" if ids else f"tiktok publish_id {pid}") + ("" if privacy == "PUBLIC_TO_EVERYONE" else " (PRIVATE)")
+        if s.get("status") == "FAILED":
+            raise RuntimeError(f"tiktok failed: {s.get('fail_reason')}")
+        time.sleep(10)
+    raise RuntimeError("tiktok status timeout")
