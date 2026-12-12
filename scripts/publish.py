@@ -13,7 +13,7 @@ VER = os.environ.get("GRAPH_VERSION", "v27.0")
 HOST = os.environ.get("IG_API_HOST") or "graph.facebook.com"
 API = f"https://{HOST}/{VER}"
 IG_USER = os.environ.get("IG_USER_ID") or "17841471385694241"  # @techline777
-TOKEN = os.environ.get("IG_ACCESS_TOKEN", "")
+TOKEN = "".join(os.environ.get("IG_ACCESS_TOKEN", "").split())
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
 REF = os.environ.get("MEDIA_REF", "main")
 DRY = os.environ.get("DRY_RUN") == "1"

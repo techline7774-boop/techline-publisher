@@ -13,6 +13,7 @@ def get(path, token, **p):
         return None
 
 ok = True
+print("token length:", len(P.TOKEN), "| starts with EAA:", P.TOKEN.startswith("EAA"))
 dbg = get("debug_token", P.TOKEN, input_token=P.TOKEN)
 if dbg:
     d = dbg.get("data", {})
