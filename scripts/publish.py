@@ -49,7 +49,18 @@ def wait_ready(container: str, timeout_s: int = 600):
         time.sleep(15)
     raise ApiError(f"container {container} not ready after {timeout_s}s")
 
+EXPECTED_IG = os.environ.get("EXPECTED_IG_USERNAME", "techline777")
+
+def verify_instagram():
+    name = call("GET", IG_USER, fields="username").get("username")
+    if name != EXPECTED_IG:
+        raise ApiError(f"token is for @{name}, expected @{EXPECTED_IG}; refusing to publish")
+
+_verified = set()
+
 def publish_instagram(post: dict) -> str:
+    if "instagram" not in _verified:
+        verify_instagram(); _verified.add("instagram")
     urls = [public_url(m) for m in post["media"]]
     kind, cap = post["kind"], post["caption"]
     if kind == "IMAGE":

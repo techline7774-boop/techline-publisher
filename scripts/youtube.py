@@ -12,8 +12,19 @@ def _token() -> str:
     with urllib.request.urlopen("https://oauth2.googleapis.com/token", data, timeout=60) as r:
         return json.loads(r.read())["access_token"]
 
+EXPECTED_CHANNEL = os.environ.get("EXPECTED_YT_CHANNEL", "UC8r0YlxXAApm9BEfZ2eSVbA")
+
+def _verify(tok):
+    req = urllib.request.Request("https://www.googleapis.com/youtube/v3/channels?part=id&mine=true",
+                                 headers={"Authorization": f"Bearer {tok}"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        ids = [c["id"] for c in json.loads(r.read()).get("items", [])]
+    if EXPECTED_CHANNEL not in ids:
+        raise RuntimeError(f"token is for channel {ids}, expected {EXPECTED_CHANNEL}; refusing to upload")
+
 def publish(post: dict, root: pathlib.Path) -> str:
     tok = _token()
+    _verify(tok)
     video = (root / post["media"][0]).read_bytes()
     meta = {"snippet": {"title": post["title"][:100], "description": post["caption"][:5000],
                         "tags": post.get("tags", []), "categoryId": "28"},

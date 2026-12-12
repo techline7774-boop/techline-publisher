@@ -30,6 +30,9 @@ def _post(tok, path, body):
 def publish(post: dict, root: pathlib.Path, public_url) -> str:
     tok = _token()
     info = _post(tok, "post/publish/creator_info/query/", {})
+    expected = os.environ.get("EXPECTED_TT_USERNAME", "techline7store")
+    if info.get("creator_username") != expected:
+        raise RuntimeError(f"token is for @{info.get('creator_username')}, expected @{expected}; refusing to post")
     levels = info.get("privacy_level_options", [])
     privacy = "PUBLIC_TO_EVERYONE" if "PUBLIC_TO_EVERYONE" in levels else "SELF_ONLY"
     if post["kind"] == "VIDEO":
