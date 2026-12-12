@@ -21,8 +21,23 @@ DRY = os.environ.get("DRY_RUN") == "1"
 class ApiError(Exception):
     pass
 
+PAGE_ID = os.environ.get("FB_PAGE_ID") or "1544962822024920"  # Facebook Page "Tech Line"
+_page_token = None
+
+def page_token() -> str:
+    """Swap the stored long-lived user token for the Tech Line Page token."""
+    global _page_token
+    if _page_token is None:
+        q = urllib.parse.urlencode({"fields": "access_token", "access_token": TOKEN})
+        try:
+            with urllib.request.urlopen(f"{API}/{PAGE_ID}?{q}", timeout=60) as r:
+                _page_token = json.loads(r.read()).get("access_token") or TOKEN
+        except urllib.error.HTTPError:
+            _page_token = TOKEN
+    return _page_token
+
 def call(method: str, path: str, **params):
-    params["access_token"] = TOKEN
+    params["access_token"] = page_token() if HOST == "graph.facebook.com" else TOKEN
     data = urllib.parse.urlencode(params).encode()
     url = f"{API}/{path}"
     if method == "GET":

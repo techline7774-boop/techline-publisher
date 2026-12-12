@@ -1,25 +1,27 @@
 # techline-publisher
 
-نشر منشورات حملة تك لاين على إنستقرام مباشرة عبر Instagram API (بدون Metricool)، ويشتغل مجانًا على GitHub Actions.
+نشر حملة تك لاين مباشرة عبر الـAPIs الرسمية، ويشتغل مجانًا على GitHub Actions.
+
+الحسابات المعتمدة فقط (نفس المربوطة في Metricool)، والسكربت يرفض أي حساب غيرها:
+- إنستقرام @techline777 (id 17841471385694241) عبر صفحة فيسبوك Tech Line (id 1544962822024920)
+- تيك توك @techline7store
+- يوتيوب القناة UC8r0YlxXAApm9BEfZ2eSVbA
 
 ## كيف يشتغل
-- `posts.json` فيه كل منشور: النوع (صورة / كاروسيل / ريل)، النص، الوقت، و`approved`.
-- كل 15 دقيقة يشتغل `publish-instagram`: ينشر أي منشور **وقته حان و`approved: true`** فقط، ويكتب الرابط أو الخطأ في `posts.json`.
-- لا ينشر شي بدون `approved: true`.
+- `posts.json` فيه كل منشور: المنصة، النوع، النص، الوقت، و`approved`.
+- كل 15 دقيقة يشتغل `publish-instagram`: ينشر فقط المنشور اللي **وقته حان و`approved: true`**، ويكتب الرابط أو الخطأ في `posts.json`.
+- يوتيوب وتيك توك مقفلين لين تنقبل مراجعة المنصتين: فعّلهم بمتغيرات المستودع `YOUTUBE_ENABLED=1` و`TIKTOK_ENABLED=1`.
 
-## الإعداد (مرة وحدة)
-1. حساب إنستقرام تك لاين لازم يكون احترافي (Business أو Creator).
-2. developers.facebook.com ← My Apps ← Create app ← اختر حالة الاستخدام **Manage messaging & content on Instagram** ← نوع Business.
-3. من Instagram ← **API setup with Instagram login**:
-   - App roles ← Roles ← Add people ← **Instagram Tester** ← اكتب يوزر حساب تك لاين.
-   - افتح إنستقرام (من الويب) ← الإعدادات ← Apps and websites ← Tester invites ← قبول.
-   - ارجع لـ **Generate access tokens** ← Add account ← سجل دخول حساب تك لاين ← انسخ التوكن.
-4. GitHub ← هذا المستودع ← Settings ← Secrets and variables ← Actions ← New secret:
-   الاسم `IG_ACCESS_TOKEN` والقيمة التوكن. (لا تحطه في أي ملف أو محادثة)
-5. Actions ← `check-token` ← Run workflow: يتأكد إن التوكن شغال ويعرض اسم الحساب.
-6. Actions ← `prepare-media` ← Run workflow: ينزل الصور والفيديوهات ويحول PNG إلى JPEG.
+## الأسرار (Settings ← Secrets and variables ← Actions)
+| السر | من وين |
+|---|---|
+| `IG_ACCESS_TOKEN` | توكن مستخدم طويل المدى من Access Token Debugger (تطبيق Techline Publisher) |
+| `YT_CLIENT_ID` / `YT_CLIENT_SECRET` / `YT_REFRESH_TOKEN` | مشروع Google Cloud |
+| `TT_CLIENT_KEY` / `TT_CLIENT_SECRET` / `TT_REFRESH_TOKEN` | تطبيق TikTok for Developers |
 
-## الصلاحيات والحدود
-- التطبيق يبقى في وضع التطوير، ويكفي لحسابك بدون مراجعة Meta.
-- التوكن صالح 60 يوم، و`check-token` يجدده أسبوعيًا.
-- حد إنستقرام: 100 منشور كل 24 ساعة.
+لا تحط أي توكن في ملف أو محادثة. سجلات Actions عامة، والسكربتات ما تطبع التوكنات.
+
+## التشغيل
+1. Actions ← `check-token` ← Run workflow: يتأكد من الحساب وتاريخ انتهاء التوكن.
+2. Actions ← `prepare-media` ← Run workflow: ينزل الوسائط ويحول PNG إلى JPEG.
+3. بعد موافقة حسين على المواعيد: `approved: true` للمنشورات.
