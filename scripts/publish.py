@@ -32,7 +32,8 @@ def page_token() -> str:
         try:
             with urllib.request.urlopen(f"{API}/{PAGE_ID}?{q}", timeout=60) as r:
                 _page_token = json.loads(r.read()).get("access_token") or TOKEN
-        except urllib.error.HTTPError:
+        except urllib.error.HTTPError as e:
+            print("page token lookup failed:", e.code, e.read().decode(errors="replace")[:300])
             _page_token = TOKEN
     return _page_token
 
