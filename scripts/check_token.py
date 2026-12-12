@@ -2,9 +2,9 @@
 remaining publishing quota. Facebook-login route: IG_USER_ID + Page token."""
 import json, os, urllib.parse, urllib.request
 TOKEN = os.environ["IG_ACCESS_TOKEN"]
-VER = os.environ.get("GRAPH_VERSION", "v23.0")
+VER = os.environ.get("GRAPH_VERSION", "v27.0")
 HOST = os.environ.get("IG_API_HOST") or "graph.facebook.com"
-IG = os.environ.get("IG_USER_ID") or "me"
+IG = os.environ.get("IG_USER_ID") or "17841471385694241"  # @techline777
 def get(path, **p):
     p["access_token"] = TOKEN
     with urllib.request.urlopen(f"https://{HOST}/{VER}/{path}?{urllib.parse.urlencode(p)}", timeout=60) as r:
