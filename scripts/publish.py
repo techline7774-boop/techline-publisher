@@ -54,6 +54,22 @@ def call(method: str, path: str, **params):
 def public_url(rel: str) -> str:
     return f"https://raw.githubusercontent.com/{REPO}/{REF}/{urllib.parse.quote(rel)}"
 
+def video_container(rel: str, **params) -> str:
+    """Create a video container and upload the local file via resumable upload
+    (raw.githubusercontent serves mp4 as octet-stream, so avoid video_url)."""
+    data = (ROOT / rel).read_bytes()
+    c = call("POST", f"{IG_USER}/media", upload_type="resumable", **params)["id"]
+    req = urllib.request.Request(f"https://rupload.facebook.com/ig-api-upload/{VER}/{c}", data=data, method="POST",
+        headers={"Authorization": f"OAuth {page_token()}", "offset": "0", "file_size": str(len(data))})
+    try:
+        with urllib.request.urlopen(req, timeout=900) as r:
+            res = json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        raise ApiError(f"upload {e.code} {e.read().decode(errors='replace')[:400]}") from None
+    if not res.get("success", True):
+        raise ApiError(f"upload failed {res}")
+    return c
+
 def wait_ready(container: str, timeout_s: int = 600):
     end = time.time() + timeout_s
     while time.time() < end:
@@ -82,13 +98,12 @@ def publish_instagram(post: dict) -> str:
     if kind == "IMAGE":
         c = call("POST", f"{IG_USER}/media", image_url=urls[0], caption=cap)["id"]
     elif kind == "REEL":
-        c = call("POST", f"{IG_USER}/media", media_type="REELS", video_url=urls[0],
-                 caption=cap, share_to_feed="true")["id"]
+        c = video_container(post["media"][0], media_type="REELS", caption=cap, share_to_feed="true")
     elif kind == "CAROUSEL":
         kids = []
-        for u in urls:
+        for rel, u in zip(post["media"], urls):
             if u.endswith(".mp4"):
-                k = call("POST", f"{IG_USER}/media", media_type="VIDEO", video_url=u, is_carousel_item="true")["id"]
+                k = video_container(rel, media_type="VIDEO", is_carousel_item="true")
             else:
                 k = call("POST", f"{IG_USER}/media", image_url=u, is_carousel_item="true")["id"]
             wait_ready(k)
