@@ -5,9 +5,9 @@ import json, os, pathlib, urllib.parse, urllib.request
 
 def _token() -> str:
     data = urllib.parse.urlencode({
-        "client_id": os.environ["YT_CLIENT_ID"],
-        "client_secret": os.environ["YT_CLIENT_SECRET"],
-        "refresh_token": os.environ["YT_REFRESH_TOKEN"],
+        "client_id": "".join(os.environ["YT_CLIENT_ID"].split()),
+        "client_secret": "".join(os.environ["YT_CLIENT_SECRET"].split()),
+        "refresh_token": "".join(os.environ["YT_REFRESH_TOKEN"].split()),
         "grant_type": "refresh_token"}).encode()
     with urllib.request.urlopen("https://oauth2.googleapis.com/token", data, timeout=60) as r:
         return json.loads(r.read())["access_token"]
