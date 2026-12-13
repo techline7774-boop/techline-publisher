@@ -17,6 +17,7 @@ TOKEN = "".join(os.environ.get("IG_ACCESS_TOKEN", "").split())
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
 REF = os.environ.get("MEDIA_REF", "main")
 DRY = os.environ.get("DRY_RUN") == "1"
+WAIT_MAX = int(os.environ.get("WAIT_MAX_MINUTES", "180"))
 
 class ApiError(Exception):
     pass
@@ -133,6 +134,15 @@ def publish(post: dict) -> str:
 
 def main() -> int:
     posts = json.loads(POSTS.read_text(encoding="utf-8"))
+    # GitHub's scheduler can run hours late, so wait in-job for a post due soon.
+    upcoming = [dt.datetime.fromisoformat(x["publish_at"]) for x in posts
+                if x["status"] == "pending" and x["approved"] and ENABLED.get(x["network"])]
+    now = dt.datetime.now(dt.timezone.utc)
+    soon = [t for t in upcoming if now < t <= now + dt.timedelta(minutes=WAIT_MAX)]
+    if soon and not DRY:
+        secs = (min(soon) - now).total_seconds() + 5
+        print(f"waiting {int(secs)}s for post due at {min(soon).isoformat()}")
+        time.sleep(secs)
     now = dt.datetime.now(dt.timezone.utc)
     failed = False
     for post in posts:

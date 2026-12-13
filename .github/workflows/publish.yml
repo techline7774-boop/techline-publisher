@@ -1,7 +1,7 @@
 name: publish-instagram
 on:
   schedule:
-    - cron: "*/15 * * * *"   # every 15 min (UTC); posts only publish when due AND approved
+    - cron: "7 */2 * * *"    # every 2h (UTC); the job waits in-run for posts due within 3h
   workflow_dispatch:
     inputs:
       dry_run:
@@ -15,6 +15,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
