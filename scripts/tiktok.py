@@ -10,12 +10,16 @@ PAGES = "https://techline7774-boop.github.io/techline-publisher/"
 
 def _token() -> str:
     data = urllib.parse.urlencode({
-        "client_key": os.environ["TT_CLIENT_KEY"], "client_secret": os.environ["TT_CLIENT_SECRET"],
-        "grant_type": "refresh_token", "refresh_token": os.environ["TT_REFRESH_TOKEN"]}).encode()
+        "client_key": "".join(os.environ["TT_CLIENT_KEY"].split()),
+        "client_secret": "".join(os.environ["TT_CLIENT_SECRET"].split()),
+        "grant_type": "refresh_token", "refresh_token": "".join(os.environ["TT_REFRESH_TOKEN"].split())}).encode()
     req = urllib.request.Request(f"{API}/oauth/token/", data=data,
                                  headers={"Content-Type": "application/x-www-form-urlencoded"})
     with urllib.request.urlopen(req, timeout=60) as r:
-        return json.loads(r.read())["access_token"]
+        res = json.loads(r.read())
+    if "access_token" not in res:
+        raise RuntimeError(f"token refresh failed: {res.get('error')} {res.get('error_description')}")
+    return res["access_token"]
 
 def _post(tok, path, body):
     req = urllib.request.Request(f"{API}/{path}", data=json.dumps(body).encode(), method="POST",
