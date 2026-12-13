@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Techline Publisher - Connect TikTok</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="font-family:sans-serif;max-width:720px;margin:40px auto;padding:0 16px;line-height:1.7">
+<h1>ربط حساب تيك توك @techline7store</h1>
+<p>الصق Client key (من TikTok for Developers) واضغط ربط. سجل دخول بحساب <b>@techline7store</b> فقط.</p>
+<input id="k" placeholder="Client key" style="width:100%;padding:8px" dir="ltr">
+<p><button id="go" style="padding:10px 20px">ربط تيك توك</button></p>
+<script>
+document.getElementById('go').onclick = () => {
+  const key = document.getElementById('k').value.trim();
+  if (!key) return;
+  const u = new URL('https://www.tiktok.com/v2/auth/authorize/');
+  u.searchParams.set('client_key', key);
+  u.searchParams.set('scope', 'user.info.basic,video.publish,video.upload');
+  u.searchParams.set('response_type', 'code');
+  u.searchParams.set('redirect_uri', 'https://techline7774-boop.github.io/techline-publisher/callback.html');
+  u.searchParams.set('state', Math.random().toString(36).slice(2));
+  location.href = u.toString();
+};
+</script>
+</body></html>
