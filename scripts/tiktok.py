@@ -5,6 +5,8 @@ Photo posts pull from a URL prefix that must be verified in the TikTok app."""
 import json, os, pathlib, time, urllib.parse, urllib.request, urllib.error
 
 API = "https://open.tiktokapis.com/v2"
+# Photos are pulled from GitHub Pages, the URL prefix verified in the TikTok app.
+PAGES = "https://techline7774-boop.github.io/techline-publisher/"
 
 def _token() -> str:
     data = urllib.parse.urlencode({
@@ -50,7 +52,7 @@ def publish(post: dict, root: pathlib.Path, public_url) -> str:
             "post_info": {"title": post.get("title", "")[:90], "description": post["caption"][:4000],
                           "privacy_level": privacy, "brand_organic_toggle": True},
             "source_info": {"source": "PULL_FROM_URL", "photo_cover_index": 0,
-                            "photo_images": [public_url(m) for m in post["media"]]},
+                            "photo_images": [PAGES + urllib.parse.quote(m) for m in post["media"]]},
             "post_mode": "DIRECT_POST", "media_type": "PHOTO"})
     pid = d["publish_id"]
     for _ in range(60):
