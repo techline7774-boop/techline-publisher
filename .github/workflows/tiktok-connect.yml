@@ -1,0 +1,21 @@
+name: tiktok-connect
+on:
+  workflow_dispatch:
+    inputs:
+      code:
+        description: "TikTok authorization code from the callback page"
+        required: true
+jobs:
+  connect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mask code
+        run: echo "::add-mask::$(jq -r '.inputs.code' "$GITHUB_EVENT_PATH")"
+      - uses: actions/checkout@v4
+      - name: Exchange code and save refresh token
+        env:
+          TT_CODE: ${{ inputs.code }}
+          TT_CLIENT_KEY: ${{ secrets.TT_CLIENT_KEY }}
+          TT_CLIENT_SECRET: ${{ secrets.TT_CLIENT_SECRET }}
+          GH_TOKEN: ${{ secrets.SECRETS_PAT }}
+        run: cd scripts && python tiktok_connect.py

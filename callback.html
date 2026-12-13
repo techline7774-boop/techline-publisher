@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Techline Publisher - TikTok</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="font-family:sans-serif;max-width:720px;margin:40px auto;padding:0 16px;line-height:1.7">
+<h1>ربط تيك توك</h1>
+<div id="out"></div>
+<script>
+const p = new URLSearchParams(location.search);
+const out = document.getElementById('out');
+if (p.get('code')) {
+  out.innerHTML = '<p>تم السماح ✅. انسخ الكود هذا والصقه في GitHub (Actions ← tiktok-connect ← Run workflow). الكود يستخدم مرة وحدة وينتهي بعد دقائق.</p>' +
+    '<textarea readonly style="width:100%;height:90px" onclick="this.select()"></textarea>';
+  out.querySelector('textarea').value = p.get('code');
+} else if (p.get('error')) {
+  out.textContent = 'TikTok error: ' + p.get('error') + ' ' + (p.get('error_description') || '');
+} else {
+  out.textContent = 'This page receives the TikTok authorization result for Techline Publisher.';
+}
+</script>
+</body></html>
