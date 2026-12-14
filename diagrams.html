@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Techline Publisher - Diagrams</title>
+<style>
+body{font-family:Arial,sans-serif;margin:24px;color:#111}
+h2{margin:8px 0 14px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;margin-bottom:10px}
+.box{border:2px solid #1f4e79;border-radius:8px;padding:10px 12px;background:#eef5fb;font-size:14px;line-height:1.35;min-width:150px;text-align:center}
+.ext{background:#fff4e5;border-color:#b35c00}
+.arrow{font-size:24px;color:#555}
+.note{font-size:13px;color:#444;margin:6px 0 0}
+section{margin-bottom:36px}
+ol{font-size:14px;line-height:1.6}
+</style></head><body>
+<section id="arch">
+<h2>Architecture diagram - Techline Publisher</h2>
+<div class="row">
+ <div class="box">Tech Line team<br>approves posts<br>(posts.json in private workflow)</div><div class="arrow">&rarr;</div>
+ <div class="box">GitHub repository<br>techline7774-boop/techline-publisher<br>media + posts.json</div><div class="arrow">&rarr;</div>
+ <div class="box">GitHub Actions<br>scheduled job (publish.py)<br>secrets: OAuth refresh tokens (encrypted)</div><div class="arrow">&rarr;</div>
+ <div class="box ext">Google OAuth 2.0<br>oauth2.googleapis.com/token<br>refresh &rarr; access token</div>
+</div>
+<div class="row">
+ <div class="box ext">YouTube Data API v3<br>channels.list (mine=true) &rarr; verify channel UC8r0YlxXAApm9BEfZ2eSVbA<br>videos.insert (resumable upload)<br>thumbnails.set</div><div class="arrow">&rarr;</div>
+ <div class="box">Our own YouTube channel<br>"تك لاين"</div><div class="arrow">&rarr;</div>
+ <div class="box">Publishing log<br>(video ID + link in posts.json)</div>
+</div>
+<p class="note">No end-user UI, no third-party users, no YouTube data shown or stored except our own video IDs/links. Tokens are never printed or committed.</p>
+</section>
+<section id="flow">
+<h2>User flow diagram</h2>
+<div class="row">
+ <div class="box">1. Channel owner opens Google OAuth consent (one time)</div><div class="arrow">&rarr;</div>
+ <div class="box">2. Grants youtube.upload + youtube.readonly to "Techline Publisher"</div><div class="arrow">&rarr;</div>
+ <div class="box">3. Refresh token saved as encrypted GitHub secret</div>
+</div>
+<div class="row">
+ <div class="box">4. Owner approves a post (title, description, tags, video, time)</div><div class="arrow">&rarr;</div>
+ <div class="box">5. At the scheduled time the job verifies the channel ID</div><div class="arrow">&rarr;</div>
+ <div class="box">6. Uploads the video with videos.insert, sets thumbnail</div><div class="arrow">&rarr;</div>
+ <div class="box">7. Saves video link; owner checks it on YouTube</div>
+</div>
+<p class="note">Revoke any time: myaccount.google.com/permissions. Wrong channel &rarr; job refuses to upload.</p>
+</section>
+</body></html>
