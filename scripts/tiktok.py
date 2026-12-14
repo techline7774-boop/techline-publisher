@@ -40,7 +40,9 @@ def publish(post: dict, root: pathlib.Path, public_url) -> str:
     if info.get("creator_username") != expected:
         raise RuntimeError(f"token is for @{info.get('creator_username')}, expected @{expected}; refusing to post")
     levels = info.get("privacy_level_options", [])
-    privacy = "PUBLIC_TO_EVERYONE" if "PUBLIC_TO_EVERYONE" in levels else "SELF_ONLY"
+    # Unaudited apps may only post SELF_ONLY; set TIKTOK_PRIVACY=PUBLIC_TO_EVERYONE after the audit passes.
+    wanted = os.environ.get("TIKTOK_PRIVACY") or "SELF_ONLY"
+    privacy = wanted if wanted in levels else "SELF_ONLY"
     if post["kind"] == "VIDEO":
         video = (root / post["media"][0]).read_bytes()
         n = len(video)

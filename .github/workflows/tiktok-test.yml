@@ -1,0 +1,19 @@
+name: tiktok-test
+on:
+  workflow_dispatch:
+    inputs:
+      post_id:
+        description: "Optional TikTok post id from posts.json (default: first TikTok video)"
+        required: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Private test post (SELF_ONLY)
+        env:
+          TT_CLIENT_KEY: ${{ secrets.TT_CLIENT_KEY }}
+          TT_CLIENT_SECRET: ${{ secrets.TT_CLIENT_SECRET }}
+          TT_REFRESH_TOKEN: ${{ secrets.TT_REFRESH_TOKEN }}
+          POST_ID: ${{ inputs.post_id }}
+        run: cd scripts && python tiktok_test.py
