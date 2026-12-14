@@ -2,13 +2,17 @@
 TT_CLIENT_SECRET, TT_REFRESH_TOKEN. Unaudited apps can only post SELF_ONLY to
 private accounts, so keep TIKTOK_ENABLED off until the audit passes.
 Photo posts pull from a URL prefix that must be verified in the TikTok app."""
-import json, os, pathlib, time, urllib.parse, urllib.request, urllib.error
+import json, os, pathlib, subprocess, time, urllib.parse, urllib.request, urllib.error
 
 API = "https://open.tiktokapis.com/v2"
 # Photos are pulled from GitHub Pages, the URL prefix verified in the TikTok app.
 PAGES = "https://techline7774-boop.github.io/techline-publisher/"
 
+_token_cache = {}
+
 def _token() -> str:
+    if _token_cache.get("tok"):
+        return _token_cache["tok"]
     data = urllib.parse.urlencode({
         "client_key": "".join(os.environ["TT_CLIENT_KEY"].split()),
         "client_secret": "".join(os.environ["TT_CLIENT_SECRET"].split()),
@@ -19,6 +23,21 @@ def _token() -> str:
         res = json.loads(r.read())
     if "access_token" not in res:
         raise RuntimeError(f"token refresh failed: {res.get('error')} {res.get('error_description')}")
+    print(f"::add-mask::{res['access_token']}")
+    new_rt = res.get("refresh_token")
+    if new_rt:
+        print(f"::add-mask::{new_rt}")
+        # TikTok may rotate the refresh token; keep the newest one or the next run fails.
+        if new_rt != "".join(os.environ["TT_REFRESH_TOKEN"].split()):
+            if os.environ.get("GH_TOKEN"):
+                subprocess.run(["gh", "secret", "set", "TT_REFRESH_TOKEN", "--body", new_rt,
+                                "--repo", os.environ.get("GITHUB_REPOSITORY", "techline7774-boop/techline-publisher")],
+                               check=True, capture_output=True)
+                print("TT_REFRESH_TOKEN rotated and saved.")
+            else:
+                print("WARNING: TikTok rotated the refresh token but GH_TOKEN (SECRETS_PAT) is not set.")
+        os.environ["TT_REFRESH_TOKEN"] = new_rt
+    _token_cache["tok"] = res["access_token"]
     return res["access_token"]
 
 def _post(tok, path, body):
