@@ -5,7 +5,7 @@ YouTube/TikTok run only when repo variables YOUTUBE_ENABLED / TIKTOK_ENABLED are
 Env: IG_ACCESS_TOKEN (secret), GITHUB_REPOSITORY, MEDIA_REF (branch, default main),
      GRAPH_VERSION (default v23.0), DRY_RUN=1 to only print what would publish.
 """
-import datetime as dt, json, os, pathlib, sys, time, urllib.parse, urllib.request, urllib.error
+import datetime as dt, json, os, pathlib, subprocess, sys, time, urllib.parse, urllib.request, urllib.error
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 POSTS = ROOT / "posts.json"
@@ -132,8 +132,60 @@ def publish(post: dict) -> str:
         return tiktok.publish(post, ROOT, public_url)
     raise ApiError(f"unknown network {net}")
 
+def _git(*args, check=True):
+    return subprocess.run(["git", "-C", str(ROOT), *args], check=check, capture_output=True, text=True)
+
+def _load():
+    return json.loads(POSTS.read_text(encoding="utf-8"))
+
+def _save_and_push(posts, msg) -> bool:
+    """Write posts.json, commit and push. Returns False if another run pushed first."""
+    POSTS.write_text(json.dumps(posts, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _git("add", "posts.json")
+    if _git("diff", "--cached", "--quiet", check=False).returncode == 0:
+        return True
+    _git("commit", "-q", "-m", msg)
+    if _git("push", "-q", "origin", f"HEAD:{REF}", check=False).returncode == 0:
+        return True
+    _git("reset", "-q", "--hard", "HEAD~1")
+    return False
+
+def _sync():
+    _git("fetch", "-q", "origin", REF)
+    _git("reset", "-q", "--hard", f"origin/{REF}")
+
+def _claim(pid):
+    """Mark a post as 'publishing' on the remote before publishing it, so two
+    overlapping runs can never publish the same post twice."""
+    for _ in range(3):
+        _sync()
+        posts = _load()
+        post = next(x for x in posts if x["id"] == pid)
+        if post["status"] != "pending":
+            return None, None
+        post["status"] = "publishing"
+        if _save_and_push(posts, f"claim {pid}"):
+            return posts, post
+    return None, None
+
+def _record(pid, fields):
+    for _ in range(5):
+        _sync()
+        posts = _load()
+        post = next(x for x in posts if x["id"] == pid)
+        post.update(fields)
+        if _save_and_push(posts, f"publish status {pid}"):
+            return
+        time.sleep(3)
+    raise RuntimeError(f"could not save status for {pid}")
+
+def _due(posts, now):
+    return [x["id"] for x in posts
+            if x["status"] == "pending" and x["approved"] and ENABLED.get(x["network"])
+            and dt.datetime.fromisoformat(x["publish_at"]) <= now]
+
 def main() -> int:
-    posts = json.loads(POSTS.read_text(encoding="utf-8"))
+    posts = _load()
     # GitHub's scheduler can run hours late, so wait in-job for a post due soon.
     upcoming = [dt.datetime.fromisoformat(x["publish_at"]) for x in posts
                 if x["status"] == "pending" and x["approved"] and ENABLED.get(x["network"])]
@@ -145,30 +197,29 @@ def main() -> int:
         time.sleep(secs)
     now = dt.datetime.now(dt.timezone.utc)
     failed = False
-    for post in posts:
-        if post["status"] != "pending" or not post["approved"] or not ENABLED.get(post["network"]):
-            continue
-        if dt.datetime.fromisoformat(post["publish_at"]) > now:
-            continue
+    if not DRY:
+        _sync()
+    for pid in _due(_load(), now):
+        post = next(x for x in _load() if x["id"] == pid)
         if not post["media"]:
-            post["error"] = "media not prepared"; failed = True; continue
-        print(f"publishing {post['network']} {post['id']} ({post['kind']}) due {post['publish_at']}")
+            print(f"  !! {pid}: media not prepared"); failed = True; continue
+        print(f"publishing {post['network']} {pid} ({post['kind']}) due {post['publish_at']}")
         if DRY:
             continue
+        _, post = _claim(pid)
+        if post is None:
+            print("  -- already handled by another run, skipping"); continue
         try:
-            post["permalink"] = publish(post)
-            post["status"] = "published"
-            post["error"] = ""
-            post["published_at"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-            print("  ->", post["permalink"])
+            link = publish(post)
+            _record(pid, {"permalink": link, "status": "published", "error": "",
+                          "published_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")})
+            print("  ->", link)
         except Exception as e:
-            post["error"] = str(e)[:500]
-            post["attempts"] = post.get("attempts", 0) + 1
-            if post["attempts"] >= 3:
-                post["status"] = "failed"
+            attempts = post.get("attempts", 0) + 1
+            _record(pid, {"error": str(e)[:500], "attempts": attempts,
+                          "status": "failed" if attempts >= 3 else "pending"})
             failed = True
             print("  !!", e)
-    POSTS.write_text(json.dumps(posts, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return 1 if failed else 0
 
 if __name__ == "__main__":
