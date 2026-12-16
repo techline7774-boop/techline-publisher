@@ -77,10 +77,10 @@
       "media/459766591_5.jpg",
       "media/459766591_6.jpg"
     ],
-    "status": "publishing",
+    "status": "failed",
     "permalink": "",
-    "error": "400 {\"error\":{\"message\":\"API access blocked.\",\"code\":200,\"type\":\"OAuthException\",\"error_subcode\":5258005,\"fbtrace_id\":\"A6l1edPHkay2ur-Gh0qBPfK\"}}",
-    "attempts": 2
+    "error": "400 {\"error\":{\"message\":\"API access blocked.\",\"code\":200,\"type\":\"OAuthException\",\"error_subcode\":5258005,\"fbtrace_id\":\"Ac32QpJraaIOceQuqzoLyjS\"}}",
+    "attempts": 3
   },
   {
     "id": "459765542",
