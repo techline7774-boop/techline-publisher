@@ -77,9 +77,10 @@
       "media/459766591_5.jpg",
       "media/459766591_6.jpg"
     ],
-    "status": "publishing",
+    "status": "pending",
     "permalink": "",
-    "error": ""
+    "error": "400 {\"error\":{\"message\":\"API access blocked.\",\"code\":200,\"type\":\"OAuthException\",\"error_subcode\":5258005,\"fbtrace_id\":\"AUq3hjf-QEChrTCnajq0xbD\"}}",
+    "attempts": 1
   },
   {
     "id": "459765542",
