@@ -95,9 +95,10 @@
     "media": [
       "media/459765542_1.mp4"
     ],
-    "status": "publishing",
+    "status": "pending",
     "permalink": "",
-    "error": ""
+    "error": "400 {\"error\":{\"message\":\"API access blocked.\",\"code\":200,\"type\":\"OAuthException\",\"error_subcode\":5258005,\"fbtrace_id\":\"A3bxDimlCc7PVa8At7_os19\"}}",
+    "attempts": 1
   },
   {
     "id": "459766640",
