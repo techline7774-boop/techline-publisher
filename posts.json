@@ -141,10 +141,10 @@
     "media": [
       "media/459767642_1.mp4"
     ],
-    "status": "publishing",
+    "status": "failed",
     "permalink": "",
-    "error": "400 {\"error\":{\"message\":\"API access blocked.\",\"code\":200,\"type\":\"OAuthException\",\"error_subcode\":5258005,\"fbtrace_id\":\"AjX0r45SyrjX1TKxfrJ0hvn\"}}",
-    "attempts": 2
+    "error": "400 {\"error\":{\"message\":\"API access blocked.\",\"code\":200,\"type\":\"OAuthException\",\"error_subcode\":5258005,\"fbtrace_id\":\"AvU38_zw8p0kASqDFPxDkXt\"}}",
+    "attempts": 3
   },
   {
     "id": "459765524",
