@@ -123,10 +123,10 @@
       "media/459766640_5.jpg",
       "media/459766640_6.jpg"
     ],
-    "status": "publishing",
+    "status": "pending",
     "permalink": "",
-    "error": "400 {\"error\":{\"message\":\"API access blocked.\",\"code\":200,\"type\":\"OAuthException\",\"error_subcode\":5258005,\"fbtrace_id\":\"AqhjemWxajHj22l11nrjOlq\"}}",
-    "attempts": 1
+    "error": "400 {\"error\":{\"message\":\"API access blocked.\",\"code\":200,\"type\":\"OAuthException\",\"error_subcode\":5258005,\"fbtrace_id\":\"AHs9n3_ZhN6DjycuG9cANVo\"}}",
+    "attempts": 2
   },
   {
     "id": "459767642",
