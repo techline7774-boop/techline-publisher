@@ -123,7 +123,7 @@
       "media/459766640_5.jpg",
       "media/459766640_6.jpg"
     ],
-    "status": "pending",
+    "status": "publishing",
     "permalink": "",
     "error": "400 {\"error\":{\"message\":\"API access blocked.\",\"code\":200,\"type\":\"OAuthException\",\"error_subcode\":5258005,\"fbtrace_id\":\"AHs9n3_ZhN6DjycuG9cANVo\"}}",
     "attempts": 2
