@@ -380,9 +380,9 @@
     "media": [
       "d46_reel.mp4"
     ],
-    "status": "publishing",
+    "status": "pending",
     "error": "upload 400 {\"debug_info\":{\"retriable\":false,\"type\":\"ProcessingFailedError\",\"message\":\"Request processing failed\"}}",
-    "attempts": 1
+    "attempts": 2
   },
   {
     "id": "d46-image",
