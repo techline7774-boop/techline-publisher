@@ -380,9 +380,11 @@
     "media": [
       "d46_reel.mp4"
     ],
-    "status": "publishing",
-    "error": "upload 400 {\"debug_info\":{\"retriable\":false,\"type\":\"ProcessingFailedError\",\"message\":\"Request processing failed\"}}",
-    "attempts": 2
+    "status": "published",
+    "error": "",
+    "attempts": 2,
+    "permalink": "https://www.instagram.com/reel/DhTUVPdsVD7/",
+    "published_at": "2026-12-23T18:54:33+00:00"
   },
   {
     "id": "d46-image",
