@@ -124,7 +124,8 @@ def publish_instagram(post: dict) -> str:
     if kind == "IMAGE":
         c = call("POST", f"{IG_USER}/media", image_url=urls[0], caption=cap)["id"]
     elif kind == "REEL":
-        c = video_container(post["media"][0], media_type="REELS", caption=cap, share_to_feed="true")
+        extra = {"cover_url": public_url(post["cover_media"])} if post.get("cover_media") else {}
+        c = video_container(post["media"][0], media_type="REELS", caption=cap, share_to_feed="true", **extra)
     elif kind == "CAROUSEL":
         kids = []
         for rel, u in zip(post["media"], urls):
@@ -204,7 +205,7 @@ def _record(pid, fields):
         time.sleep(3)
     raise RuntimeError(f"could not save status for {pid}")
 
-SYNC_FIELDS = ("network", "kind", "publish_at", "approved", "caption", "media", "title", "tags", "thumb_media")
+SYNC_FIELDS = ("network", "kind", "publish_at", "approved", "caption", "media", "title", "tags", "thumb_media", "cover_media")
 
 def import_r2_schedule():
     """Add new posts from R2 schedule/posts.json and update ones still pending. Never touches
