@@ -474,7 +474,10 @@
     ],
     "cover_media": "r2:schedule/media/c5_cover.jpg",
     "id": "d47-reel",
-    "status": "publishing"
+    "status": "published",
+    "permalink": "https://www.instagram.com/reel/Dhay0fWBG0R/",
+    "error": "",
+    "published_at": "2026-12-26T16:35:56+00:00"
   },
   {
     "network": "youtube",
