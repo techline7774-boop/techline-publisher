@@ -142,7 +142,7 @@ def publish_instagram(post: dict) -> str:
     return call("GET", media_id, fields="permalink").get("permalink", media_id)
 
 ENABLED = {"instagram": os.environ.get("INSTAGRAM_ENABLED", "1") == "1",
-           "youtube": os.environ.get("YOUTUBE_ENABLED") == "1",
+           "youtube": os.environ.get("YOUTUBE_ENABLED", "") != "0",  # on unless the repo variable says 0
            "tiktok": os.environ.get("TIKTOK_ENABLED") == "1"}
 
 def publish(post: dict) -> str:

@@ -1,6 +1,6 @@
 """YouTube upload via Data API v3 (resumable). Needs secrets YT_CLIENT_ID,
-YT_CLIENT_SECRET, YT_REFRESH_TOKEN. Note: until the API project passes YouTube's
-audit, uploads are forced to private."""
+YT_CLIENT_SECRET, YT_REFRESH_TOKEN. Since 2 Nov 2026 unaudited API projects may upload publicly.
+Media paths starting with "r2:" are fetched from the public Cloudflare R2 bucket."""
 import json, os, pathlib, urllib.parse, urllib.request
 
 def _token() -> str:
@@ -11,6 +11,15 @@ def _token() -> str:
         "grant_type": "refresh_token"}).encode()
     with urllib.request.urlopen("https://oauth2.googleapis.com/token", data, timeout=60) as r:
         return json.loads(r.read())["access_token"]
+
+R2_PUBLIC = os.environ.get("R2_PUBLIC_BASE") or "https://pub-93ee68a29114465084a21b1a44319372.r2.dev"
+
+def _bytes(root: pathlib.Path, rel: str) -> bytes:
+    if rel.startswith("r2:"):
+        req = urllib.request.Request(f"{R2_PUBLIC}/{urllib.parse.quote(rel[3:])}", headers={"User-Agent": "techline-publisher"})
+        with urllib.request.urlopen(req, timeout=600) as r:
+            return r.read()
+    return (root / rel).read_bytes()
 
 EXPECTED_CHANNEL = os.environ.get("EXPECTED_YT_CHANNEL", "UC8r0YlxXAApm9BEfZ2eSVbA")
 
@@ -25,7 +34,7 @@ def _verify(tok):
 def publish(post: dict, root: pathlib.Path) -> str:
     tok = _token()
     _verify(tok)
-    video = (root / post["media"][0]).read_bytes()
+    video = _bytes(root, post["media"][0])
     meta = {"snippet": {"title": post["title"][:100], "description": post["caption"][:5000],
                         "tags": post.get("tags", []), "categoryId": "28"},
             "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False}}
@@ -44,10 +53,11 @@ def publish(post: dict, root: pathlib.Path) -> str:
         try:
             t = urllib.request.Request(
                 f"https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId={vid['id']}",
-                data=(root / thumb).read_bytes(), method="POST",
-                headers={"Authorization": f"Bearer {tok}", "Content-Type": "image/jpeg"})
+                data=_bytes(root, thumb), method="POST",
+                headers={"Authorization": f"Bearer {tok}",
+                         "Content-Type": "image/png" if thumb.lower().endswith(".png") else "image/jpeg"})
             urllib.request.urlopen(t, timeout=120).read()
         except Exception as e:  # custom thumbnails need a phone-verified channel
             print("  thumbnail skipped:", e)
-    note = "" if vid.get("status", {}).get("privacyStatus") == "public" else " (PRIVATE - API project not audited yet)"
+    note = "" if vid.get("status", {}).get("privacyStatus") == "public" else f" ({vid.get('status', {}).get('privacyStatus', 'unknown').upper()})"
     return f"https://www.youtube.com/watch?v={vid['id']}{note}"
