@@ -467,7 +467,9 @@
       "r2:schedule/media/c6i_1.jpg"
     ],
     "id": "d48-image",
-    "status": "publishing"
+    "status": "pending",
+    "error": "400 {\"error\":{\"message\":\"Media ID is not available\",\"code\":9007,\"type\":\"OAuthException\",\"error_subcode\":2207027,\"is_transient\":false,\"error_user_msg\":\"الوسائط غير جاهزة للنشر، يرجى الانتظار للحظة\",\"error_user_title\":\"لا يمكن النشر\",\"fbtrace_id\":\"AuGeIGW53WErh1TVJwF3UiP\"}}",
+    "attempts": 1
   },
   {
     "network": "instagram",
