@@ -18,6 +18,10 @@ REPO = os.environ.get("GITHUB_REPOSITORY", "")
 REF = os.environ.get("MEDIA_REF", "main")
 DRY = os.environ.get("DRY_RUN") == "1"
 WAIT_MAX = int(os.environ.get("WAIT_MAX_MINUTES", "180"))
+# Cloudflare R2 bucket "techline-files" (public dev URL). Daily folders are named by date (2026-12-27/...),
+# and the schedule Claude maintains lives at schedule/posts.json. Media paths starting with "r2:" come from here.
+R2_PUBLIC = os.environ.get("R2_PUBLIC_BASE") or "https://pub-93ee68a29114465084a21b1a44319372.r2.dev"
+R2_SCHEDULE = os.environ.get("R2_SCHEDULE_KEY", "schedule/posts.json")
 
 class ApiError(Exception):
     pass
@@ -53,12 +57,20 @@ def call(method: str, path: str, **params):
         raise ApiError(f"{e.code} {e.read().decode(errors='replace')[:500]}") from None
 
 def public_url(rel: str) -> str:
+    if rel.startswith("r2:"):
+        return f"{R2_PUBLIC}/{urllib.parse.quote(rel[3:])}"
     return f"https://raw.githubusercontent.com/{REPO}/{REF}/{urllib.parse.quote(rel)}"
 
-def video_container(rel: str, **params) -> str:
-    """Create a video container and upload the local file via resumable upload
-    (raw.githubusercontent serves mp4 as octet-stream, so avoid video_url)."""
-    data = (ROOT / rel).read_bytes()
+def _fetch(url: str, timeout=300) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": "techline-publisher"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+def _media_bytes(rel: str) -> bytes:
+    return _fetch(public_url(rel)) if rel.startswith("r2:") else (ROOT / rel).read_bytes()
+
+def _rupload(rel: str, **params) -> str:
+    data = _media_bytes(rel)
     c = call("POST", f"{IG_USER}/media", upload_type="resumable", **params)["id"]
     req = urllib.request.Request(f"https://rupload.facebook.com/ig-api-upload/{VER}/{c}", data=data, method="POST",
         headers={"Authorization": f"OAuth {page_token()}", "offset": "0", "file_size": str(len(data))})
@@ -70,6 +82,19 @@ def video_container(rel: str, **params) -> str:
     if not res.get("success", True):
         raise ApiError(f"upload failed {res}")
     return c
+
+def video_container(rel: str, **params) -> str:
+    """Create a video container: resumable upload (retried), then video_url as a last resort."""
+    last = None
+    for i in range(3):
+        try:
+            return _rupload(rel, **params)
+        except ApiError as e:
+            last = e; print(f"  upload attempt {i+1} failed: {e}"); time.sleep(30 * (i + 1))
+    try:
+        return call("POST", f"{IG_USER}/media", video_url=public_url(rel), **params)["id"]
+    except ApiError as e:
+        raise ApiError(f"{last}; video_url fallback: {e}") from None
 
 def wait_ready(container: str, timeout_s: int = 600):
     end = time.time() + timeout_s
@@ -179,12 +204,45 @@ def _record(pid, fields):
         time.sleep(3)
     raise RuntimeError(f"could not save status for {pid}")
 
+SYNC_FIELDS = ("network", "kind", "publish_at", "approved", "caption", "media", "title", "tags", "thumb_media")
+
+def import_r2_schedule():
+    """Add new posts from R2 schedule/posts.json and update ones still pending. Never touches
+    published/publishing/failed posts, so a post can't go out twice."""
+    try:
+        remote = json.loads(_fetch(f"{R2_PUBLIC}/{R2_SCHEDULE}?t={int(time.time())}", timeout=60))
+    except urllib.error.HTTPError as e:
+        print(f"no R2 schedule ({e.code})"); return
+    except Exception as e:
+        print(f"R2 schedule unreadable: {e}"); return
+    for _ in range(3):
+        _sync()
+        posts = _load()
+        by_id = {x["id"]: x for x in posts}
+        changed = 0
+        for r in remote:
+            cur = by_id.get(r.get("id"))
+            if cur is None:
+                posts.append({**{k: r[k] for k in SYNC_FIELDS if k in r}, "id": r["id"], "status": "pending"})
+                changed += 1
+            elif cur["status"] == "pending":
+                upd = {k: r[k] for k in SYNC_FIELDS if k in r and cur.get(k) != r[k]}
+                if upd:
+                    cur.update(upd); changed += 1
+        if not changed:
+            return
+        print(f"R2 schedule: {changed} post(s) added/updated")
+        if _save_and_push(posts, "import schedule from R2"):
+            return
+
 def _due(posts, now):
     return [x["id"] for x in posts
             if x["status"] == "pending" and x["approved"] and ENABLED.get(x["network"])
             and dt.datetime.fromisoformat(x["publish_at"]) <= now]
 
 def main() -> int:
+    if not DRY:
+        import_r2_schedule()
     posts = _load()
     # GitHub's scheduler can run hours late, so wait in-job for a post due soon.
     upcoming = [dt.datetime.fromisoformat(x["publish_at"]) for x in posts
