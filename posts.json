@@ -675,7 +675,10 @@
     ],
     "cover_media": "r2:schedule/media/c7_cover.jpg",
     "id": "d49-reel",
-    "status": "publishing"
+    "status": "published",
+    "permalink": "https://www.instagram.com/reel/Dhc_kyHtLn-/",
+    "error": "",
+    "published_at": "2026-12-27T13:05:50+00:00"
   },
   {
     "network": "youtube",
