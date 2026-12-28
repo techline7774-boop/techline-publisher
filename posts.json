@@ -764,7 +764,10 @@
     ],
     "thumb_media": "r2:2026-12-28/صور/صورة_مصغرة_يوتيوب_1280x720.png",
     "id": "d50-youtube",
-    "status": "publishing"
+    "status": "published",
+    "permalink": "https://www.youtube.com/watch?v=I1iM-0t-heg",
+    "error": "",
+    "published_at": "2026-12-28T11:00:15+00:00"
   },
   {
     "network": "instagram",
