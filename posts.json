@@ -987,7 +987,10 @@
     ],
     "cover_media": "r2:schedule/media/c10_cover.jpg",
     "id": "d52-reel",
-    "status": "publishing"
+    "status": "published",
+    "permalink": "https://www.instagram.com/reel/DhktinITx76/",
+    "error": "",
+    "published_at": "2026-12-30T13:01:53+00:00"
   },
   {
     "network": "youtube",
