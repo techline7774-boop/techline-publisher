@@ -1074,7 +1074,10 @@
     ],
     "thumb_media": "r2:2026-12-31/صور/صورة_مصغرة_يوتيوب_1280x720.png",
     "id": "d53-youtube",
-    "status": "publishing"
+    "status": "published",
+    "permalink": "https://www.youtube.com/watch?v=wJvjsNlxNF8",
+    "error": "",
+    "published_at": "2027-01-01T19:02:14+00:00"
   },
   {
     "network": "instagram",
