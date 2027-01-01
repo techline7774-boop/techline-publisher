@@ -1090,7 +1090,10 @@
     ],
     "cover_media": "r2:schedule/media/c11_cover.jpg",
     "id": "d53-reel",
-    "status": "publishing"
+    "status": "published",
+    "permalink": "https://www.instagram.com/reel/DhqgkyihiB2/",
+    "error": "",
+    "published_at": "2027-01-01T19:04:13+00:00"
   },
   {
     "network": "youtube",
